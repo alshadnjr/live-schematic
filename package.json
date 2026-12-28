@@ -1,0 +1,61 @@
+{
+  "name": "live-schematic",
+  "version": "0.1.0",
+  "description": "Bring an old electrical drawing to life: press its buttons, see where the power goes, and find the broken part.",
+  "keywords": [
+    "electrical",
+    "schematic",
+    "circuit-simulator",
+    "troubleshooting",
+    "maintenance",
+    "computer-vision",
+    "agent-skill"
+  ],
+  "homepage": "https://alshadnjr.github.io/live-schematic/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alshadnjr/live-schematic.git"
+  },
+  "bugs": "https://github.com/alshadnjr/live-schematic/issues",
+  "license": "MIT",
+  "author": "Alshadh",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "live-schematic": "dist/node/cli.js"
+  },
+  "files": [
+    "dist/node",
+    "examples"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.node.json && vite build site",
+    "prepare": "tsc -p tsconfig.node.json",
+    "dev": "vite site",
+    "check": "tsc --noEmit && biome check .",
+    "test": "node --test test/*.test.ts",
+    "test:browser": "playwright test",
+    "examples": "node src/make.ts",
+    "score": "node src/record.ts"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
+    "@fontsource-variable/national-park": "^6.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
+    "pdfjs-dist": "^6.5.438",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

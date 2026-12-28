@@ -1,0 +1,38 @@
+{
+  "wires": {
+    "drawings": 500,
+    "perfect": 476,
+    "connections": 6270,
+    "right": 6231,
+    "wrong": 35
+  },
+  "finder": [
+    {
+      "id": "motor-starter",
+      "load": "M1",
+      "faults": 47,
+      "found": 47,
+      "checks": 233,
+      "most": 6,
+      "left": 51
+    },
+    {
+      "id": "gate",
+      "load": "M1",
+      "faults": 61,
+      "found": 61,
+      "checks": 316,
+      "most": 7,
+      "left": 73
+    },
+    {
+      "id": "conveyor",
+      "load": "M1",
+      "faults": 60,
+      "found": 60,
+      "checks": 316,
+      "most": 7,
+      "left": 64
+    }
+  ]
+}
