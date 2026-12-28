@@ -280,8 +280,14 @@ const spy = new IntersectionObserver(
 );
 for (const section of sections) spy.observe(section);
 
-await show("motor-starter");
-await openHero();
+try {
+  await show("motor-starter");
+  await openHero();
+} catch (error) {
+  // The words still have to appear when the example can't be loaded.
+  root.classList.add("flat-hero");
+  reportError(error);
+}
 await motion(
   (value) => {
     if (!hero) return;

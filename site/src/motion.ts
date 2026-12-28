@@ -50,6 +50,8 @@ export async function motion(onHero: (share: number) => void, onStory: (share: n
     return;
   }
   document.documentElement.classList.add("moves");
+  // A slow phone skips pictures. It must not see everything in slow motion.
+  gsap.ticker.lagSmoothing(0);
   ScrollTrigger.create({ trigger: ".how", start: "top top", end: "bottom bottom", onUpdate: (self) => story(self.progress) });
   story(0);
   // The paper lifts off the table and turns to face the reader.
@@ -63,7 +65,6 @@ export async function motion(onHero: (share: number) => void, onStory: (share: n
     lenis = new Lenis({ anchors: true, lerp: 0.12, prevent: (node) => node.id === "scroller" && node.scrollHeight > node.clientHeight + 2 });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((time) => lenis?.raf(time * 1000));
-    gsap.ticker.lagSmoothing(0);
     magnets();
   }
 

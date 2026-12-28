@@ -449,3 +449,12 @@ test("works without 3D", async ({ page }) => {
   await hand(page, "S1").click();
   await expect(headline(page)).toHaveText("The pump motor M1 is running.");
 });
+
+test("moving: the words appear even when the example can't be loaded", async ({ page }) => {
+  await page.route("**/*.webp", (route) => route.abort());
+  await page.goto("./");
+  await expect(page.locator(".hero.ready")).toBeVisible();
+  await expect(page.locator(".hero-text p")).toHaveCSS("opacity", "1");
+  await expect(page.locator("html")).toHaveClass(/flat-hero/);
+  problems.get(page)?.splice(0);
+});
