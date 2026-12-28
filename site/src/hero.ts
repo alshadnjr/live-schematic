@@ -432,7 +432,8 @@ export class Hero {
     const turn = (tall ? -0.32 : -0.42) * (1 - s) + this.view.x * 0.09 * (1 - s);
     const far = tall ? 43 - s * 6 : 33 - s * 4;
     // The words stand at the top left, so the sheet lies lower and to the right.
-    const [tx, tz] = tall ? [-2.9 * (1 - s), -3.7 * (1 - s)] : [-5 * (1 - s), -2 * (1 - s)];
+    const aside = 5 + Math.min(3, Math.max(0, 2 - this.camera.aspect) * 6);
+    const [tx, tz] = tall ? [-2.9 * (1 - s), -4.9 * (1 - s)] : [-aside * (1 - s), -2.4 * (1 - s)];
     this.camera.position.set(tx + Math.sin(turn) * Math.cos(tilt) * far, Math.sin(tilt) * far, tz + Math.cos(turn) * Math.cos(tilt) * far);
     this.camera.lookAt(tx, 0, tz);
     this.camera.updateProjectionMatrix();
