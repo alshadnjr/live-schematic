@@ -1,10 +1,10 @@
 {
   "wires": {
     "drawings": 500,
-    "perfect": 476,
+    "perfect": 475,
     "connections": 6270,
-    "right": 6231,
-    "wrong": 35
+    "right": 6230,
+    "wrong": 36
   },
   "finder": [
     {

@@ -7,10 +7,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import type { Circuit } from "../src/circuit.ts";
-import { EXAMPLES } from "../src/drawings.ts";
+import type { Box, Circuit } from "../src/circuit.ts";
+import { EXAMPLES, randomDrawing, randomWear } from "../src/drawings.ts";
 import { fill } from "../src/read.ts";
-import { scoreWires } from "../src/score.ts";
+import { scoreWires, turned } from "../src/score.ts";
+import { raster } from "../src/sheet.ts";
 import { ink, joined, simplify, thin, trace } from "../src/trace.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -123,4 +124,11 @@ test("command: mistakes give one clear line and exit code 1", async () => {
     assert.doesNotMatch(stderr, /\n\s+at /);
   }
   assert.equal((await cli("--help")).code, 0);
+});
+
+test("a wire near the corner of a tight box wins over a speck of dirt", () => {
+  const [sheet, wear] = [randomDrawing(77123), randomWear(77123)];
+  const parts = turned(sheet, wear.tilt).map((p) => (p.label === "S1" ? { ...p, box: [1164, 314, 46, 40] as Box } : p));
+  const read = trace(raster(sheet, wear), parts);
+  assert.deepEqual(joined(read), joined(sheet));
 });

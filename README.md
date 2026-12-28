@@ -78,8 +78,8 @@ npx github:alshadnjr/live-schematic find drawing.json --load M1 --symptom no-sta
 
 |                                      |                            |
 | ------------------------------------ | -------------------------- |
-| Drawings with every connection right | **476 of 500** (95.2%)     |
-| Connections right                    | **6,231 of 6,270** (99.4%) |
+| Drawings with every connection right | **475 of 500** (95.0%)     |
+| Connections right                    | **6,230 of 6,270** (99.4%) |
 
 **Finding faults.** Every single fault that stops the motor is hidden in each example, one at a time.
 
@@ -93,7 +93,7 @@ Please read this with care:
 
 - **The drawings are made by a program.** Real paper has stains, handwriting and stranger symbols, and will be harder. This has not been measured on real scans yet.
 - **How well Claude finds the symbols has not been measured.** The score starts after that step. Always compare the reading with your drawing.
-- The 500 drawings use random seeds that were not looked at while the code was being tuned.
+- The code was tuned on other random drawings than these 500.
 - The fault finder is tested in the same simulator that it thinks with, and with one fault at a time. A real machine can have two.
 
 `npm run score` runs both tests again. The checks fail if the published numbers are no longer true.

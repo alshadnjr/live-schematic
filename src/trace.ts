@@ -386,12 +386,13 @@ function ends(part: Part, spots: Spot[], lines: Line[]): Point[] {
   };
   const long = (i: number) => lines.filter((l) => l.a === i || l.b === i).reduce((n, l) => n + l.path.length, 0);
   const places = spots
-    .map((s, i) => ({ p: onEdge(s.at), part: s.part, long: long(i) }))
+    .map((s, i) => ({ p: onEdge(s.at), part: s.part, long: long(i), i }))
     .filter((s) => s.part === part.id && s.long)
     .sort((a, b) => b.long - a.long)
     .filter(({ p }, i, all) => all.findIndex((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 6) === i);
   let found = places.map((s) => s.p);
-  // Ink at a corner is what is left of a box that was drawn a little too small.
+  // Ink at a corner is what is left of a box that was drawn a little too small, unless two wires face each other there.
+  const same = (a: number, b: number) => lines.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
   const corner = ([px, py]: Point) => (Math.min(px - x, x + w - px) < 0.2 * w && Math.min(py - y, y + h - py) < 0.2 * h ? 120 : 0);
   if (wanted === 2 && places.length > 2) {
     let best = found.slice(0, 2) as [Point, Point];
@@ -401,7 +402,7 @@ function ends(part: Part, spots: Spot[], lines: Line[]): Point[] {
         if (a === b) continue;
         const straight = Math.min(Math.abs(a.p[0] - b.p[0]), Math.abs(a.p[1] - b.p[1]));
         const apart = Math.max(Math.abs(a.p[0] - b.p[0]), Math.abs(a.p[1] - b.p[1]));
-        const worth = apart - 2 * straight + Math.min(a.long, 20) + Math.min(b.long, 20) - corner(a.p) - corner(b.p);
+        const worth = apart - 2 * straight + Math.min(a.long, 20) + Math.min(b.long, 20) - (straight < 4 && Math.min(a.long, b.long) > 20 && !same(a.i, b.i) ? 0 : corner(a.p) + corner(b.p));
         if (worth > score) [score, best] = [worth, [a.p, b.p]];
       }
     found = best;
