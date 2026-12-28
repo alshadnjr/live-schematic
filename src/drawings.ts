@@ -46,7 +46,7 @@ function frame(s: Sheet, title: string, number: string) {
     ],
     2,
   );
-  s.text(title, x + 14, y + 13, 17);
+  s.text(title, x + 14, y + 13, 15.5);
   s.text("CONTROL AND POWER", x + 14, y + 56, 13, 1.6);
   s.text("SHEET", w - 168, y + 14, 13, 1.6);
   s.text(number, w - 168, y + 54, 17);

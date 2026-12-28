@@ -24,7 +24,7 @@ const cli = (...args: string[]) =>
 for (const { id, draw } of EXAMPLES)
   test(`${id}: the wires read from the picture are the wires that were drawn`, async () => {
     const saved: Circuit = JSON.parse(readFileSync(join(root, `examples/${id}.json`), "utf8"));
-    const { data, info } = await sharp(join(root, `examples/${id}.png`))
+    const { data, info } = await sharp(join(root, `examples/${id}.webp`))
       .greyscale()
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -89,7 +89,7 @@ test("command: trace, check, ask and find", async () => {
     const out = join(folder, "out.json");
     const saved: Circuit = JSON.parse(readFileSync(join(root, "examples/motor-starter.json"), "utf8"));
     writeFileSync(parts, JSON.stringify(saved.parts.map(({ id: _, ends: __, ...p }) => p)));
-    const traced = await cli("trace", "examples/motor-starter.png", parts, "-o", out);
+    const traced = await cli("trace", "examples/motor-starter.webp", parts, "-o", out);
     assert.match(traced.stdout, /24 parts and 33 wires/);
     assert.match((await cli("check", out)).stdout, /Nothing looks wrong/);
     assert.match((await cli("ask", out, "why won't the motor start?")).stdout, /Press the start button S1/);

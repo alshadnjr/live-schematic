@@ -1,4 +1,4 @@
-import { type Circuit, isHand, isLoad, type Part, type Point } from "./circuit.ts";
+import { type Circuit, connect, isHand, isLoad, type Part, type Point } from "./circuit.ts";
 import { type Fault, Sim } from "./sim.ts";
 import { called, capital } from "./why.ts";
 
@@ -101,6 +101,8 @@ export class Finder {
   readonly stop: Recipe;
   readonly checks: { check: Check; answer: boolean }[] = [];
   suspects: { suspect: Suspect; sim: Sim }[];
+  /** Places that can't be reached on the real machine. */
+  readonly skipped = new Set<string>();
   private net = 0;
   private reference: number;
   readonly against: Part | undefined;
@@ -145,6 +147,7 @@ export class Finder {
   next(): Check | null {
     let best: { check: Check; score: number } | null = null;
     const consider = (check: Check, worth: number) => {
+      if (this.skipped.has(this.question(check))) return;
       const yes = this.suspects.filter(({ sim }) => this.truth(check, sim)).length;
       const least = Math.min(yes, this.suspects.length - yes);
       if (least && least * worth > (best?.score ?? 0)) best = { check, score: least * worth };
@@ -164,6 +167,10 @@ export class Finder {
     return (best as { check: Check } | null)?.check ?? null;
   }
 
+  skip(check: Check) {
+    this.skipped.add(this.question(check));
+  }
+
   answer(check: Check, yes: boolean) {
     this.checks.push({ check, answer: yes });
     this.suspects = this.suspects.filter(({ sim }) => this.truth(check, sim) === yes);
@@ -172,42 +179,10 @@ export class Finder {
   /** The check as a question that yes or no answers. */
   question(check: Check): string {
     if (check.kind === "see") return `Is ${called(check.part)} ${check.part.kind === "lamp" || check.part.kind === "load" ? "on" : check.part.kind === "motor" ? "running" : "pulled in"}?`;
-    return `Is there about ${Math.round(check.volts)} V between ${this.place(check.part, check.end)} and ${this.against?.label ?? "neutral"}?`;
+    return `Is there about ${Math.round(check.volts)} V between ${placeOf(this.circuit, check.part, check.end)} and ${this.against?.label ?? "neutral"}?`;
   }
 
-  /** A connection of a part, the way it lies on the drawing: "the top of the fuse F1". */
-  place(part: Part, end: number): string {
-    if (part.ends.length === 1) return called(part);
-    const twins = this.circuit.parts.filter((p) => p.label === part.label && p.kind === part.kind && p.name === part.name).sort((a, b) => a.box[0] - b.box[0] || a.box[1] - b.box[1]);
-    const which = twins.length > 1 ? ` (${["first", "second", "third", "fourth"][twins.indexOf(part)] ?? `number ${twins.indexOf(part) + 1}`} from the left)` : "";
-    if (part.kind === "motor") return `connection ${end + 1} of ${called(part)}`;
-    const [a, b] = part.ends as [Point, Point];
-    const upright = Math.abs(a[1] - b[1]) >= Math.abs(a[0] - b[0]);
-    const [me, other] = end ? [b, a] : [a, b];
-    const side = upright ? (me[1] < other[1] ? "top" : "bottom") : me[0] < other[0] ? "left side" : "right side";
-    return `the ${side} of ${called(part)}${which}`;
-  }
-
-  /** A suspect in words. A wire is named after the parts at its ends. */
-  name({ part, wire, fault }: Suspect): string {
-    if (part) return `${called(part)} (${fault === "stuck" ? "stuck closed" : part.kind === "supply" ? "no voltage" : "no connection"})`;
-    const { edges, ends } = this.suspects[0]?.sim.net ?? new Sim(this.circuit).net;
-    const edge = edges.find((e) => e.wire?.id === wire);
-    const reach = (from: number | undefined) => {
-      // Walk along the wire, away from the break, to the nearest part.
-      const seen = new Set([from]);
-      for (const node of seen) {
-        const hit = this.circuit.parts.find((p) => ends.get(p.id)?.includes(node as number));
-        if (hit) return called(hit);
-        for (const e of edges)
-          if (e.wire && e !== edge)
-            if (e.a === node) seen.add(e.b);
-            else if (e.b === node) seen.add(e.a);
-      }
-      return "a loose end";
-    };
-    return `the wire between ${reach(edge?.a)} and ${reach(edge?.b)}`;
-  }
+  name = (suspect: Suspect) => nameOf(this.circuit, suspect);
 
   /** What a meter would show on a circuit with this fault. The website uses it for the faults it hides itself. */
   measure(check: Check, fault: Suspect): boolean {
@@ -216,6 +191,41 @@ export class Finder {
   volts(check: Check, fault: Suspect): number {
     return check.kind === "see" ? 0 : play(this.circuit, fault, this.symptom, this.start, this.stop).between(check.node, this.reference);
   }
+}
+
+/** A connection of a part, the way it lies on the drawing: "the top of the fuse F1". */
+export function placeOf(circuit: Circuit, part: Part, end: number): string {
+  if (part.ends.length === 1) return called(part);
+  const twins = circuit.parts.filter((p) => p.label === part.label && p.kind === part.kind && p.name === part.name).sort((a, b) => a.box[0] - b.box[0] || a.box[1] - b.box[1]);
+  const which = twins.length > 1 ? ` (${["first", "second", "third", "fourth"][twins.indexOf(part)] ?? `number ${twins.indexOf(part) + 1}`} from the left)` : "";
+  if (part.kind === "motor") return `connection ${end + 1} of ${called(part)}`;
+  const [a, b] = part.ends as [Point, Point];
+  const upright = Math.abs(a[1] - b[1]) >= Math.abs(a[0] - b[0]);
+  const [me, other] = end ? [b, a] : [a, b];
+  const side = upright ? (me[1] < other[1] ? "top" : "bottom") : me[0] < other[0] ? "left side" : "right side";
+  return `the ${side} of ${called(part)}${which}`;
+}
+
+/** A suspect in words. A wire is named after the parts at its ends. */
+export function nameOf(circuit: Circuit, { part, wire, fault }: Suspect): string {
+  if (part) return `${called(part)} (${fault === "stuck" ? "stuck closed" : part.kind === "supply" ? "no voltage" : "no connection"})`;
+  const { edges, ends } = connect(circuit);
+  const edge = edges.find((e) => e.wire?.id === wire);
+  // Walk along the wires, away from the break, to the nearest part.
+  const reach = (from: number | undefined) => {
+    const seen = new Set([from]);
+    for (const node of seen) {
+      const hit = circuit.parts.find((p) => ends.get(p.id)?.includes(node as number));
+      if (hit) return called(hit);
+      for (const e of edges) {
+        if (!e.wire || e === edge) continue;
+        if (e.a === node) seen.add(e.b);
+        else if (e.b === node) seen.add(e.a);
+      }
+    }
+    return "a loose end";
+  };
+  return `the wire between ${reach(edge?.a)} and ${reach(edge?.b)}`;
 }
 
 /** Which symptom a fault gives, or null when nobody would notice it on this load. */

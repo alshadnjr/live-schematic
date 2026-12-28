@@ -139,7 +139,10 @@ export function why(sim: Sim, load: Part, seen: string[] = []): Answer {
       };
     if (!coil) return { text: `the contact ${p.label} is open`, todo: "" };
     const left = sim.counting(coil);
-    if (left !== null) return { text: `${called(coil)} is still counting`, todo: `wait ${Math.max(1, Math.ceil((coil.seconds ?? 3) - left))} seconds` };
+    if (left !== null) {
+      const seconds = Math.max(1, Math.ceil((coil.seconds ?? 3) - left));
+      return { text: `${called(coil)} is still counting`, todo: `wait ${seconds} ${seconds === 1 ? "second" : "seconds"}` };
+    }
     if (seen.includes(coil.label)) return { text: `${called(coil)} has not pulled in`, todo: "" };
     const deeper = why(sim, coil, [...seen, load.label]);
     if (deeper.verdict === "broken") return { text: `${called(coil)} should pull in, but it doesn't`, todo: "find the fault" };

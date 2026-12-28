@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
-    "includes": ["**", "!**/dist", "!**/score.json", "!site/src/score.json", "!examples"]
+    "includes": ["**", "!**/dist", "!**/score.json", "!site/src/score.json", "!examples", "!**/*.md", "!test-results", "!playwright-report"]
   },
   "formatter": {
     "indentStyle": "space",
