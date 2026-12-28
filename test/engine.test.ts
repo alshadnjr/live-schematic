@@ -262,3 +262,10 @@ test("doubts point at what a person should look at", () => {
     /no wires/,
   );
 });
+
+test("a press is never lost, however busy the computer is", () => {
+  const sim = new Sim(example("motor-starter"));
+  sim.press("S1");
+  sim.release("S1");
+  assert.ok(sim.on.has("K1"));
+});

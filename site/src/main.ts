@@ -1,6 +1,6 @@
 import { Sim, STEP } from "../../src/sim.ts";
 import { Bench, type Drawing, type Mode } from "./bench.ts";
-import { $, button, make, phone, toast } from "./dom.ts";
+import { $, button, make, onSize, phone, toast } from "./dom.ts";
 import { Hero } from "./hero.ts";
 import { EXAMPLES, example, openFile, type Pages, Problem, readWithClaude, save } from "./load.ts";
 import { type Command, menu } from "./menu.ts";
@@ -158,13 +158,12 @@ const runs = () => Boolean(heroSim?.on.has("K1"));
 function press(label: string) {
   if (!heroSim || heroSim.held.has(label)) return;
   const sim = heroSim;
-  sim.held.add(label);
-  sim.solve();
+  sim.press(label);
   hero?.read();
   setTimeout(() => {
-    sim.held.delete(label);
-    sim.solve();
+    sim.release(label);
     hero?.read();
+    tellHero();
   }, 280);
 }
 begin.addEventListener("click", () => press(runs() ? "S0" : "S1"));
@@ -194,12 +193,12 @@ async function openHero() {
     tellHero();
   }, STEP * 1000);
   let width = 0;
-  new ResizeObserver(() => {
+  onSize(table, () => {
     // Phones change the height while scrolling. Only a new width is worth drawing everything again.
     if (table.clientWidth === width && phone.matches) return;
     width = table.clientWidth;
     hero?.resize(table.clientWidth, table.clientHeight);
-  }).observe(table);
+  });
   new IntersectionObserver(([e]) => hero?.show(Boolean(e?.isIntersecting))).observe(table);
   const at = (event: PointerEvent): [number, number] => {
     const box = table.getBoundingClientRect();

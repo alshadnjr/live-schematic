@@ -1,7 +1,7 @@
 import type { Part, Point } from "../../src/circuit.ts";
 import { Sim, STEP } from "../../src/sim.ts";
 import type { Drawing } from "./bench.ts";
-import { calm, tint } from "./dom.ts";
+import { calm, onSize, tint } from "./dom.ts";
 import { inkOf, Painter } from "./paint.ts";
 
 /** The first part of a line, as far as `share`. */
@@ -41,12 +41,12 @@ export class Story {
       this.seen = Boolean(e?.isIntersecting);
       this.go();
     }).observe(canvas);
-    new ResizeObserver(() => {
+    onSize(canvas, () => {
       const ratio = Math.min(devicePixelRatio, 2);
       canvas.width = Math.min(2200, canvas.clientWidth * ratio);
       canvas.height = (canvas.width * canvas.clientHeight) / Math.max(1, canvas.clientWidth);
       this.go();
-    }).observe(canvas);
+    });
   }
   retint() {
     const { circuit, picture } = this.drawing;

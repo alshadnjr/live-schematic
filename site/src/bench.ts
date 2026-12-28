@@ -5,7 +5,7 @@ import type { Gray } from "../../src/sheet.ts";
 import { Sim, STEP } from "../../src/sim.ts";
 import { trace } from "../../src/trace.ts";
 import { type Answer, asked, called, capital, why } from "../../src/why.ts";
-import { $, button, calm, make, phone, tint, toast } from "./dom.ts";
+import { $, button, calm, make, onSize, phone, tint, toast } from "./dom.ts";
 import { inkOf, type Look, middle, Painter } from "./paint.ts";
 
 export type Mode = "use" | "break" | "find" | "fix";
@@ -59,7 +59,7 @@ export class Bench {
       this.seen = Boolean(e?.isIntersecting);
       if (this.seen) this.frame(performance.now());
     }).observe($("paper"));
-    new ResizeObserver(() => this.fit()).observe($("scroller"));
+    onSize($("scroller"), () => this.fit());
     setInterval(() => this.tick(), STEP * 1000);
   }
 
@@ -173,10 +173,9 @@ export class Bench {
         return;
       }
     }
-    if (on) this.sim.held.add(label);
-    else this.sim.held.delete(label);
+    if (on) this.sim.press(label);
+    else this.sim.release(label);
     $("answer").classList.remove("kept");
-    this.sim.solve();
     this.changed();
   }
   pulse(label: string) {
@@ -359,7 +358,10 @@ export class Bench {
     for (let tries = 0; tries < 60; tries++) {
       const hidden = all[Math.floor(Math.random() * all.length)] as Suspect;
       const symptom = hidden.part?.kind === "supply" ? null : symptomOf(circuit, load, hidden);
-      if (symptom) return this.seek(load, symptom, hidden);
+      if (!symptom) continue;
+      // With one possible cause there is nothing to look for.
+      const finder = new Finder(circuit, load, symptom);
+      if (finder.suspects.length > 1 && finder.next()) return this.seek(finder, hidden);
     }
     this.ownHunt();
   }
@@ -372,7 +374,7 @@ export class Bench {
     what.append(...loads.map((p) => make("option", `${p.label}, ${p.name}`, { value: p.id })));
     const how = make("select", "", { id: "hunt-symptom" });
     how.append(...Object.entries(SYMPTOM).map(([value, text]) => make("option", text, { value })));
-    const go = button("Start looking", () => this.seek(loads.find((p) => p.id === what.value) as Part, how.value as Symptom, null), { class: "push" });
+    const go = button("Start looking", () => this.seek(new Finder(this.drawing.circuit, loads.find((p) => p.id === what.value) as Part, how.value as Symptom), null), { class: "push" });
     $("panel-find").replaceChildren(
       make("h3", "What is wrong with your machine?"),
       labelled("This part", what),
@@ -386,8 +388,7 @@ export class Bench {
     if (!loads.length) $("panel-find").replaceChildren(make("h3", "Nothing here can be switched on yet."), make("p", "Check the reading first. Power has no way to reach any part."));
     this.paint();
   }
-  private seek(load: Part, symptom: Symptom, hidden: Suspect | null) {
-    const finder = new Finder(this.drawing.circuit, load, symptom);
+  private seek(finder: Finder, hidden: Suspect | null) {
     this.hunt = { finder, hidden, check: finder.next(), last: "", solved: false };
     this.look = { blind: true };
     this.huntPanel();

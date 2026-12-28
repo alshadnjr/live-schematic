@@ -29,6 +29,7 @@ export class Sim {
   private since = new Map<string, number>();
   private moves: number[] = [];
   time = 0;
+  private began = new Map<string, number>();
   trouble: Trouble | null = null;
   volts: Complex[] = [];
   /** Current through every edge of the net, from a to b. */
@@ -59,6 +60,18 @@ export class Sim {
   }
 
   /** Runs the circuit for some seconds. */
+  press(label: string) {
+    this.held.add(label);
+    this.began.set(label, this.time);
+    this.solve();
+  }
+  /** On a busy computer no step may have run since the press. A relay still gets its time to pull in. */
+  release(label: string) {
+    this.run((this.began.get(label) ?? this.time) + 0.15 - this.time);
+    this.held.delete(label);
+    this.solve();
+  }
+
   run(seconds: number) {
     for (let i = Math.round(seconds / STEP); i > 0; i--) this.step();
   }

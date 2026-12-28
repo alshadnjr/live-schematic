@@ -35,3 +35,6 @@ export const tint = (): Tint => {
   tints.set(name, fresh);
   return fresh;
 };
+
+/** Waits for the next picture, because changing sizes inside the observer itself is an error in Safari. */
+export const onSize = (element: Element, then: () => void) => new ResizeObserver(() => requestAnimationFrame(then)).observe(element);

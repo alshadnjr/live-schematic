@@ -23,7 +23,7 @@ const HELP = `live-schematic: bring an electrical drawing to life
   live-schematic find <drawing.json> --load M1 --symptom no-start [--answers yes,no,...]
       Says what to check next on the real machine. Run it again with every answer so far.
       symptoms: ${Object.entries(SYMPTOM)
-        .map(([k, v]) => `${k} (${v.toLowerCase()})`)
+        .map(([k, v]) => `${k} (${`${v.charAt(0).toLowerCase()}${v.slice(1)}`})`)
         .join(", ")}
 
   --json   prints the answer as JSON
