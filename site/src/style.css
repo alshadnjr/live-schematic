@@ -269,6 +269,11 @@ kbd {
 .push span {
   display: block;
 }
+.push.second {
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
 .push:active {
   box-shadow: inset 0 0 0 5px var(--live);
   transition-duration: 0.04s;
@@ -390,7 +395,7 @@ kbd {
   position: relative;
   pointer-events: none;
 }
-.hero-text :is(a, button) {
+.hero :is(.hero-text, .hero-note) :is(a, button) {
   pointer-events: auto;
 }
 .hero h1 {
@@ -407,14 +412,51 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.75rem;
+  gap: 0.75rem;
 }
 .hero-note {
-  max-width: 19rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: 24rem;
   font-size: 0.95rem;
 }
-.js .hero:not(.ready) :is(h1, .rise) {
-  opacity: 0;
+.hero-note button {
+  flex: none;
+  background: var(--paper);
+}
+.hero .line-mask {
+  display: block;
+  width: fit-content;
+  overflow: clip;
+}
+/* These run without any script, so the words are there while the 3D scene still loads. */
+.hero .line {
+  display: block;
+  animation: line-up 0.9s var(--ease) backwards;
+}
+.hero .line-mask + .line-mask .line {
+  animation-delay: 0.09s;
+}
+.rise {
+  animation: rise 0.7s var(--ease) 0.25s backwards;
+}
+.actions.rise {
+  animation-delay: 0.35s;
+}
+.hero-note.rise {
+  animation-delay: 0.45s;
+}
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
 }
 
 /* The workbench */
@@ -977,6 +1019,27 @@ tbody th {
   margin: 0.6rem 0 1.4rem;
   max-width: 26rem;
 }
+.lead {
+  max-width: 34rem;
+  margin-top: 1.25rem;
+  font-size: 1.15rem;
+}
+.problem {
+  margin-top: 0.5rem;
+  color: var(--live-text);
+}
+.problem:empty {
+  display: none;
+}
+#panel-break {
+  margin-bottom: 1.75rem;
+}
+#panel-break > p {
+  margin-top: 0.5rem;
+}
+.drop p + p {
+  margin-top: -0.5rem;
+}
 #file-problem {
   margin: 1rem 0 0;
   font-weight: 640;
@@ -1137,10 +1200,13 @@ dialog[open] {
   outline: none;
 }
 #command-list {
-  max-height: 52svh;
+  max-height: 62svh;
   overflow: auto;
   padding: 0;
   list-style: none;
+}
+#command-list.more {
+  mask-image: linear-gradient(#000 calc(100% - 3.5rem), transparent);
 }
 #command-list li {
   min-height: 46px;
@@ -1213,11 +1279,8 @@ dialog[open] {
   #table {
     height: 100%;
   }
-  .actions {
-    column-gap: 1rem;
-  }
   .actions .push {
-    padding-inline: 1.3rem;
+    padding-inline: 1.05rem;
   }
   .hero-note {
     align-self: flex-start;

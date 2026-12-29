@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { faults } from "../../src/find.ts";
 
 // Reduced motion keeps these tests quick. The tests named "moving" run with every animation on.
 test.beforeEach(({ page }, info) => page.emulateMedia({ reducedMotion: info.title.startsWith("moving") ? "no-preference" : "reduce" }));
@@ -30,11 +31,11 @@ const parts = (id: string) => JSON.parse(readFileSync(`examples/${id}.json`, "ut
 
 test("moving: Start on the opening scene runs the motor, and Stop stops it", async ({ page }) => {
   await open(page);
-  await press(page, "Press Start").click();
-  await expect(press(page, "Press Stop")).toBeVisible();
+  await press(page, "Start this motor").click();
+  await expect(press(page, "Stop this motor")).toBeVisible();
   await expect(page.locator("#hero-note")).toContainText("The motor runs");
-  await press(page, "Press Stop").click();
-  await expect(press(page, "Press Start")).toBeVisible();
+  await press(page, "Stop this motor").click();
+  await expect(press(page, "Start this motor")).toBeVisible();
 });
 
 test("use it: start, hold and stop, with mouse and keyboard", async ({ page }) => {
@@ -132,7 +133,8 @@ test("break it: on the drawing, from the list, a short circuit, and repair", asy
   await expect(page.locator("#broken li")).toContainText("The motor contactor K1 (no connection)");
   await hand(page, "S1").click();
   await expect(page.locator("#why")).toContainText("should pull in, but it doesn't");
-  await page.getByLabel("Or choose what breaks").selectOption({ label: "The start button S1 (stuck closed)" });
+  await page.getByLabel("Or choose it here").selectOption({ label: "S1, Start button" });
+  await page.getByLabel("What breaks").selectOption({ label: "It is stuck closed" });
   await press(page, "Break").click();
   await expect(page.locator("#broken li")).toHaveCount(2);
   await press(page, "Repair everything").click();
@@ -140,9 +142,9 @@ test("break it: on the drawing, from the list, a short circuit, and repair", asy
   await examples(page, "Gate");
   await press(page, "Break it").click();
   // Both locks welded shut: now both contactors can pull in at once.
-  const locks = page.getByLabel("Or choose what breaks").locator("option", { hasText: /The lock K[12] \(stuck/ });
-  for (const value of await locks.evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
-    await page.getByLabel("Or choose what breaks").selectOption(value);
+  for (const lock of ["K1, Lock", "K2, Lock"]) {
+    await page.getByLabel("Or choose it here").selectOption({ label: lock });
+    await page.getByLabel("What breaks").selectOption({ label: "It is stuck closed" });
     await press(page, "Break").click();
   }
   await hand(page, "S1").click();
@@ -458,4 +460,48 @@ test("moving: the words appear even when the example can't be loaded", async ({ 
   await expect(page.locator(".hero-text p")).toHaveCSS("opacity", "1");
   await expect(page.locator("html")).toHaveClass(/flat-hero/);
   problems.get(page)?.splice(0);
+});
+
+test("the first screen leads to the tool, and the words stay clear of the sheet", async ({ page }) => {
+  await open(page);
+  await press(page, "Try an example").click();
+  await expect(page.locator("#desk")).toBeInViewport({ ratio: 0.3 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await press(page, "Upload a drawing").click();
+  await expect(page.locator("#drop")).toBeInViewport({ ratio: 0.3 });
+  await expect(page.locator("#drop")).toContainText("your own Claude API key");
+});
+
+test("every part and every wire can be broken from the two short lists", async ({ page }) => {
+  await open(page);
+  await press(page, "Break it").click();
+  const [first, second] = [page.getByLabel("Or choose it here"), page.getByLabel("What breaks")];
+  const seen = new Set<string>();
+  for (const part of await first.locator("option").allTextContents()) {
+    await first.selectOption({ label: part });
+    const list = await second.locator("option").evaluateAll((all) => all.map((o) => [(o as HTMLOptionElement).value, o.textContent ?? ""]));
+    expect(list.length).toBeLessThan(16);
+    expect(new Set(list.map(([, text]) => text)).size).toBe(list.length);
+    for (const [value] of list) seen.add(value as string);
+  }
+  expect(seen.size).toBe(faults(parts("motor-starter")).length);
+});
+
+test("ask without words, ask about nothing here, and cancel an edit", async ({ page }) => {
+  await open(page);
+  await press(page, "Ask").click();
+  await expect(page.locator("#ask-problem")).toContainText("Type a question first");
+  await page.getByLabel("Or ask in your own words").fill("Why is H2 off?");
+  await expect(page.locator("#ask-problem")).toBeEmpty();
+  await press(page, "Ask").click();
+  await expect(page.locator('#loads [aria-pressed="true"]')).toHaveText("H2");
+  await page.getByLabel("Or ask in your own words").fill("What is the capital of France?");
+  await press(page, "Ask").click();
+  await expect(headline(page)).toHaveText("Which part do you mean?");
+  await expect(page.locator('#loads [aria-pressed="true"]')).toHaveCount(0);
+  await press(page, "Edit").click();
+  await tap(page, ...at("motor-starter", "M1", "motor"));
+  await expect(page.getByLabel("Label on the drawing")).toHaveValue("M1");
+  await press(page, "Cancel").click();
+  await expect(page.getByLabel("Label on the drawing")).toHaveCount(0);
 });

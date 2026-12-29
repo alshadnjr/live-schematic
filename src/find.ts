@@ -206,9 +206,8 @@ export function placeOf(circuit: Circuit, part: Part, end: number): string {
   return `the ${side} of ${called(part)}${which}`;
 }
 
-/** A suspect in words. A wire is named after the parts at its ends. */
-export function nameOf(circuit: Circuit, { part, wire, fault }: Suspect): string {
-  if (part) return `${called(part)} (${fault === "stuck" ? "stuck closed" : part.kind === "supply" ? "no voltage" : "no connection"})`;
+/** The parts that a wire leads to, one on each side of a break in it. */
+export function sidesOf(circuit: Circuit, wire: string | undefined): (Part | undefined)[] {
   const { edges, ends } = connect(circuit);
   const edge = edges.find((e) => e.wire?.id === wire);
   // Walk along the wires, away from the break, to the nearest part.
@@ -216,16 +215,24 @@ export function nameOf(circuit: Circuit, { part, wire, fault }: Suspect): string
     const seen = new Set([from]);
     for (const node of seen) {
       const hit = circuit.parts.find((p) => ends.get(p.id)?.includes(node as number));
-      if (hit) return called(hit);
+      if (hit) return hit;
       for (const e of edges) {
         if (!e.wire || e === edge) continue;
         if (e.a === node) seen.add(e.b);
         else if (e.b === node) seen.add(e.a);
       }
     }
-    return "a loose end";
+    return undefined;
   };
-  return `the wire between ${reach(edge?.a)} and ${reach(edge?.b)}`;
+  return [reach(edge?.a), reach(edge?.b)];
+}
+
+/** A suspect in words. A wire is named after the parts at its ends. */
+export function nameOf(circuit: Circuit, { part, wire, fault }: Suspect): string {
+  if (part) return `${called(part)} (${fault === "stuck" ? "stuck closed" : part.kind === "supply" ? "no voltage" : "no connection"})`;
+  return `the wire between ${sidesOf(circuit, wire)
+    .map((p) => (p ? called(p) : "a loose end"))
+    .join(" and ")}`;
 }
 
 /** Which symptom a fault gives, or null when nobody would notice it on this load. */

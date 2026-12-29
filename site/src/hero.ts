@@ -318,7 +318,36 @@ export class Hero {
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
+    this.makeRoom(width, height);
     this.go();
+  }
+  /** Boxes in the picture that the sheet stays clear of, as x, y, width, height. */
+  words: [number, number, number, number][] = [];
+  private room = 0;
+  private makeRoom(width: number, height: number) {
+    const view = { ...this.view };
+    Object.assign(this.view, { x: 0, y: 0, scroll: 0 });
+    const { width: w, height: h } = this.sim.circuit;
+    const edges = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].flatMap((k): [number, number][] => [
+      [k * w, 0],
+      [0, k * h],
+    ]);
+    const covers = () =>
+      edges.some(([x, y]) => {
+        const [px, pz] = this.place(x, y);
+        const p = new Vector3(px, 0, pz).project(this.camera);
+        const [sx, sy] = [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
+        return this.words.some(([a, b, c, d]) => sx > a - 12 && sx < a + c + 12 && sy > b - 12 && sy < b + d + 12);
+      });
+    this.room = 0;
+    this.aim();
+    this.camera.updateMatrixWorld();
+    while (this.room < 6 && covers()) {
+      this.room += 0.25;
+      this.aim();
+      this.camera.updateMatrixWorld();
+    }
+    Object.assign(this.view, view);
   }
 
   /** The button or switch under the pointer, if there is one. */
@@ -433,7 +462,7 @@ export class Hero {
     const far = tall ? 43 - s * 6 : 33 - s * 4;
     // The words stand at the top left, so the sheet lies lower and to the right.
     const aside = 5 + Math.min(3, Math.max(0, 2 - this.camera.aspect) * 6);
-    const [tx, tz] = tall ? [-2.9 * (1 - s), -4.9 * (1 - s)] : [-aside * (1 - s), -2.4 * (1 - s)];
+    const [tx, tz] = tall ? [-2.9 * (1 - s), -(4.9 + this.room) * (1 - s)] : [-(aside + this.room) * (1 - s), -2.4 * (1 - s)];
     this.camera.position.set(tx + Math.sin(turn) * Math.cos(tilt) * far, Math.sin(tilt) * far, tz + Math.cos(turn) * Math.cos(tilt) * far);
     this.camera.lookAt(tx, 0, tz);
     this.camera.updateProjectionMatrix();

@@ -170,13 +170,24 @@ function press(label: string) {
     tellHero();
   }, 280);
 }
+$("hero-try").addEventListener("click", () => {
+  bench.go("use");
+  goTo("desk");
+});
+$("hero-upload").addEventListener("click", () => goTo("yours"));
 begin.addEventListener("click", () => press(runs() ? "S0" : "S1"));
 function tellHero() {
-  (begin.firstElementChild as HTMLElement).textContent = runs() ? "Press Stop" : "Press Start";
-  $("hero-note").textContent = runs() ? "The motor runs. K1 keeps itself on after you let go." : "You can press S1 and S0 on the paper too.";
+  begin.textContent = runs() ? "Stop this motor" : "Start this motor";
+  $("hero-note").textContent = runs() ? "The motor runs. K1 keeps itself on after you let go." : "Or press S1 on the paper.";
 }
 
 const table = $<HTMLCanvasElement>("table");
+/** Where the words of the opening scene stand, so that the sheet can lie beside them. */
+const words = () =>
+  [...document.querySelectorAll<HTMLElement>(".hero-text .line-mask, .hero-text p, .hero-text .push")].map((e): [number, number, number, number] => {
+    const { offsetLeft: x, offsetTop: y } = e.offsetParent as HTMLElement;
+    return [x + e.offsetLeft, y + e.offsetTop, e.offsetWidth, e.offsetHeight];
+  });
 async function openHero() {
   const first = await example("motor-starter");
   heroSim = new Sim(first.circuit);
@@ -201,6 +212,7 @@ async function openHero() {
     // Phones change the height while scrolling. Only a new width is worth drawing everything again.
     if (table.clientWidth === width && phone.matches) return;
     width = table.clientWidth;
+    if (hero) hero.words = words();
     hero?.resize(table.clientWidth, table.clientHeight);
   });
   new IntersectionObserver(([e]) => hero?.show(Boolean(e?.isIntersecting))).observe(table);

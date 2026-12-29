@@ -1,5 +1,5 @@
 import { along, type Circuit, doubts, isHand, isLoad, KINDS, type Kind, type Part, type Point } from "../../src/circuit.ts";
-import { type Check, Finder, faults, howTo, nameOf, placeOf, type Suspect, SYMPTOM, type Symptom, symptomOf } from "../../src/find.ts";
+import { type Check, Finder, faults, howTo, nameOf, placeOf, type Suspect, SYMPTOM, type Symptom, sidesOf, symptomOf } from "../../src/find.ts";
 import { guess } from "../../src/read.ts";
 import type { Gray } from "../../src/sheet.ts";
 import { Sim, STEP } from "../../src/sim.ts";
@@ -48,6 +48,10 @@ export class Bench {
     });
     $("zoom-in").addEventListener("click", () => this.scale(1.5));
     $("zoom-out").addEventListener("click", () => this.scale(1 / 1.5));
+    $("question").addEventListener("input", () => {
+      $("ask-problem").textContent = "";
+    });
+    $("break-part").addEventListener("change", () => this.offer());
     $("break-it").addEventListener("click", () => {
       const [id, kind] = $<HTMLSelectElement>("break-list").value.split("|") as [string, Suspect["fault"]];
       this.hurt(id, kind);
@@ -106,33 +110,41 @@ export class Bench {
         ),
       ),
     );
-    $("break-list").replaceChildren(
-      ...this.groups().map(([name, list]) => {
-        const group = make("optgroup", "", { label: name });
-        group.append(...list.map(([value, text]) => make("option", text, { value })));
-        return group;
-      }),
-    );
+    this.breakable = this.groups();
+    $("break-part").replaceChildren(...[...this.breakable.keys()].map((name) => make("option", name, { value: name })));
+    this.offer();
     this.said = "";
     this.tell();
   }
   private loads = () => this.drawing.circuit.parts.filter((p, i, all) => isLoad(p.kind) && all.findIndex((q) => isLoad(q.kind) && q.label === p.label) === i);
 
-  private groups(): [string, [string, string][]][] {
-    const all = faults(this.drawing.circuit);
-    const pick = (test: (f: Suspect) => boolean) => {
-      const list = all.filter(test).map((f) => [`${f.id}|${f.fault}`, capital(nameOf(this.drawing.circuit, f))] as [string, string]);
+  /** What can break, sorted under the part where someone would look for it. A wire is listed at both of its ends. */
+  private breakable = new Map<string, [string, string][]>();
+  private groups() {
+    const { circuit } = this.drawing;
+    const all = faults(circuit);
+    const title = (p: Part) => (p.name === p.label ? p.label : `${p.label}, ${p.name}`);
+    const found = new Map<string, [string, string][]>();
+    for (const name of new Set(circuit.parts.map(title))) {
+      const list: [string, string][] = [];
+      for (const f of all) {
+        const sides = f.wire ? sidesOf(circuit, f.wire) : [];
+        const other = sides.findIndex((p) => p && title(p) === name) === 0 ? sides[1] : sides[0];
+        if (f.part && title(f.part) === name) list.push([`${f.id}|${f.fault}`, f.fault === "stuck" ? "It is stuck closed" : f.part.kind === "supply" ? "It gives no voltage" : "It has no connection"]);
+        else if (sides.some((p) => p && title(p) === name)) list.push([`${f.id}|${f.fault}`, `The wire to ${other ? called(other) : "a loose end"}`]);
+      }
       // Three poles share one name, so they are numbered.
-      return list.map(([value, name], i): [string, string] => {
-        const twins = list.filter(([, other]) => other === name).length;
-        return [value, twins > 1 ? `${name}, ${list.slice(0, i + 1).filter(([, other]) => other === name).length} of ${twins}` : name];
-      });
-    };
-    return [
-      ["Parts", pick((f) => Boolean(f.part) && f.fault === "open")],
-      ["Stuck closed", pick((f) => f.fault === "stuck")],
-      ["Wires", pick((f) => Boolean(f.wire))],
-    ];
+      const twins = (text: string, until = list.length) => list.slice(0, until).filter(([, other]) => other === text).length;
+      found.set(
+        name,
+        list.map(([value, text], i) => [value, twins(text) > 1 ? `${text}, ${twins(text, i + 1)} of ${twins(text)}` : text]),
+      );
+    }
+    return found;
+  }
+  private offer() {
+    const list = this.breakable.get($<HTMLSelectElement>("break-part").value) ?? [];
+    $("break-list").replaceChildren(...list.map(([value, text]) => make("option", text, { value })));
   }
 
   /** The real buttons and switches of the machine, as things to press. */
@@ -241,6 +253,7 @@ export class Bench {
 
   ask(question: string) {
     const input = $<HTMLInputElement>("question");
+    $("ask-problem").textContent = question.trim() ? "" : "Type a question first, such as: Why won't the motor start?";
     if (!question.trim()) return input.focus();
     const part = asked(question, this.drawing.circuit);
     const load = part && (isLoad(part.kind) ? part : this.loads().find((p) => p.label === part.label));
@@ -261,17 +274,19 @@ export class Bench {
     );
     this.look.path = [];
     $("answer").classList.add("kept");
+    this.tell();
   }
 
   /** Keeps the answer true while the machine runs. */
   private tell(loud = false) {
     if (this.mode === "find" || this.mode === "fix" || !this.load) return;
+    // A sentence about a question stays until someone does something.
+    const kept = $("answer").classList.contains("kept") && !loud && Boolean(this.said);
     for (const chip of $("loads").children as HTMLCollectionOf<HTMLElement>) {
-      chip.setAttribute("aria-pressed", String(chip.dataset.id === this.load.id));
+      chip.setAttribute("aria-pressed", String(!kept && chip.dataset.id === this.load.id));
       chip.toggleAttribute("data-on", this.sim.working.has(chip.dataset.id as string));
     }
-    // A sentence about a question stays until someone does something.
-    if ($("answer").classList.contains("kept") && !loud && this.said) return;
+    if (kept) return;
     $("answer").classList.remove("kept");
     const { trouble } = this.sim;
     if (trouble?.kind === "short") {
@@ -344,7 +359,6 @@ export class Bench {
       return item;
     });
     $("broken").replaceChildren(...list);
-    $("broken-none").hidden = list.length > 0;
     $("repair-all").hidden = list.length < 2;
   }
   repair() {
@@ -473,7 +487,7 @@ export class Bench {
       parts.push(
         row(
           button(
-            check.kind === "see" ? "Look" : "Measure",
+            check.kind === "see" ? `Look at ${check.part.label}` : "Measure",
             () => {
               const yes = finder.measure(check, hidden);
               if (check.kind === "see") return reply(yes, `${yes ? "Yes" : "No"}: ${called(check.part)} ${yes ? "works" : "is off"}.`);
@@ -611,6 +625,7 @@ export class Bench {
             },
             { class: "flat" },
           ),
+          button("Cancel", () => this.choose(""), { class: "flat" }),
         ),
       );
     else if (this.tool === "pick" && circuit.parts.length) {
@@ -694,6 +709,7 @@ export class Bench {
           },
           { class: "flat" },
         ),
+        button("Cancel", () => this.choose(""), { class: "flat" }),
       ),
     );
     form.addEventListener("submit", (event) => {

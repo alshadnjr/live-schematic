@@ -41,14 +41,17 @@
       <section class="hero" id="hero">
         <canvas id="table" aria-hidden="true"></canvas>
         <div class="hero-text">
-          <h1 id="title">Switch the drawing on.</h1>
+          <h1 id="title"><span class="line-mask"><span class="line">Switch the</span></span> <span class="line-mask"><span class="line">drawing on.</span></span></h1>
           <p class="rise">Upload the electrical drawing of a machine. Press its buttons, see where the power goes, and find the part that is broken.</p>
           <div class="actions rise">
-            <button class="push" id="hero-start" type="button" data-magnetic><span>Press Start</span></button>
-            <a class="link" href="#yours">Use your own drawing</a>
+            <button class="push" id="hero-try" type="button" data-magnetic><span>Try an example</span></button>
+            <button class="push second" id="hero-upload" type="button" data-magnetic><span>Upload a drawing</span></button>
           </div>
         </div>
-        <p class="hero-note rise" id="hero-note">You can press S1 and S0 on the paper too.</p>
+        <div class="hero-note rise">
+          <button class="flat" id="hero-start" type="button">Start this motor</button>
+          <p id="hero-note">Or press S1 on the paper.</p>
+        </div>
       </section>
 
       <section class="bench" id="bench" aria-labelledby="bench-title">
@@ -87,11 +90,16 @@
             </div>
 
             <div id="panel-break" hidden>
-              <p id="broken-none">Press any part or wire on the drawing to break it. Press a contact twice to weld it shut.</p>
+              <h3>Press a part or a wire on the drawing.</h3>
+              <p>That breaks it. Press a contact twice to weld it shut.</p>
               <ul class="broken" id="broken"></ul>
               <button class="flat" id="repair-all" type="button" hidden>Repair everything</button>
               <div class="field">
-                <label for="break-list">Or choose what breaks</label>
+                <label for="break-part">Or choose it here</label>
+                <select id="break-part"></select>
+              </div>
+              <div class="field">
+                <label for="break-list">What breaks</label>
                 <div class="with"><select id="break-list"></select><button class="flat" id="break-it" type="button">Break</button></div>
               </div>
             </div>
@@ -109,7 +117,8 @@
               </div>
               <form id="ask" autocomplete="off">
                 <label for="question">Or ask in your own words</label>
-                <div class="with"><input id="question" type="text" maxlength="200" placeholder="Why won't the motor start?" enterkeyhint="send" /><button class="flat" type="submit">Ask</button></div>
+                <div class="with"><input id="question" type="text" aria-describedby="ask-problem" maxlength="200" placeholder="Why won't the motor start?" enterkeyhint="send" /><button class="flat" type="submit">Ask</button></div>
+                <p class="problem" id="ask-problem" role="alert"></p>
               </form>
             </div>
 
@@ -172,11 +181,13 @@
 
       <section class="yours" id="yours" aria-labelledby="yours-title">
         <h2 id="yours-title">Now with your machine.</h2>
+        <p class="lead">Live Schematic turns an electrical drawing into a circuit that you can press, break and ask. <a href="#bench">See it on an example</a>.</p>
         <div class="ways">
           <div class="drop" id="drop">
             <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4v18M32 60V42" /><path class="arm" d="M32 42 20 24" /></svg>
             <h3>Drop a drawing here</h3>
             <p>A PDF, a picture, or a file you saved here. It stays on your computer.</p>
+            <p>Next, the symbols have to be marked. <b>Mark them yourself for free</b>, or let Claude do it with <b>your own Claude API key</b>. Then the picture goes to Anthropic.</p>
             <button class="push" id="choose" type="button" data-magnetic><span>Choose a file</span></button>
             <input id="file" type="file" accept=".pdf,.json,application/pdf,application/json,image/*" hidden />
             <p id="file-problem" role="alert"></p>
@@ -206,7 +217,7 @@
         <p><small>Drawn by</small><a href="https://github.com/alshadnjr">Alshadh</a></p>
         <p><small>Code</small><a href="https://github.com/alshadnjr/live-schematic">GitHub</a></p>
         <p><small>Something wrong?</small><a href="https://github.com/alshadnjr/live-schematic/issues">Report a problem</a></p>
-        <p class="go"><button class="push" id="end-open" type="button" data-magnetic><span>Open its drawing</span></button></p>
+        <p class="go"><button class="push" id="end-open" type="button" data-magnetic><span>Upload its drawing</span></button></p>
       </div>
     </footer>
 

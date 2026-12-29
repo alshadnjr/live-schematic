@@ -76,8 +76,6 @@ export async function motion(onHero: (share: number) => void, onStory: (share: n
       autoSplit: true,
       onSplit: (self) => gsap.from(self.lines, { yPercent: 105, duration: 1, ease: "power4.out", stagger: 0.1, ...extra }),
     });
-  lines("#title", { delay: 0.15, duration: 1.1 });
-  gsap.from(".hero .rise", { y: 24, autoAlpha: 0, duration: 0.8, ease: "power3.out", stagger: 0.1, delay: 0.7 });
   gsap.to(".hero-text", { yPercent: -30, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
   gsap.to(".hero-note", { autoAlpha: 0, ease: "none", immediateRender: false, scrollTrigger: { trigger: ".hero", start: "top -8%", end: "top -30%", scrub: true } });
   for (const id of ["#bench-title", "#how-title", "#yours-title"]) lines(id, { scrollTrigger: { trigger: id, start: "top 88%", once: true } });

@@ -10,6 +10,9 @@ export function menu(commands: () => Command[]) {
   let shown: Command[] = [];
   let at = 0;
 
+  // The list fades at the bottom while there is more to see.
+  const more = () => list.classList.toggle("more", list.scrollTop + list.clientHeight < list.scrollHeight - 4);
+  list.addEventListener("scroll", more, { passive: true });
   const mark = () => {
     [...list.children].forEach((item, i) => {
       item.setAttribute("aria-selected", String(i === at));
@@ -17,6 +20,7 @@ export function menu(commands: () => Command[]) {
     });
     if (shown.length) input.setAttribute("aria-activedescendant", `command-${at}`);
     else input.removeAttribute("aria-activedescendant");
+    more();
   };
   const run = () => {
     const command = shown[at];
@@ -50,6 +54,7 @@ export function menu(commands: () => Command[]) {
     input.value = "";
     fill();
     dialog.showModal();
+    more();
   };
 
   input.addEventListener("input", fill);
