@@ -28,7 +28,11 @@ bench.onOpen = () => {
 };
 $("save").addEventListener("click", () => {
   save(bench.drawing);
+  bench.unsaved = false;
   toast("Saved. Open this file here to go on.");
+});
+addEventListener("beforeunload", (e) => {
+  if (bench.unsaved) e.preventDefault();
 });
 
 const file = $<HTMLInputElement>("file");

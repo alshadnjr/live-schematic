@@ -30,6 +30,8 @@ export class Bench {
   private seen = false;
   private said = "";
   private undo: Circuit[] = [];
+  /** Marked by hand and not saved yet, so leaving the page would lose it. */
+  unsaved = false;
   private tool: "pick" | "box" | "join" = "pick";
   /** Once someone draws a wire by hand, following the wires again would lose it. */
   private byHand = false;
@@ -66,6 +68,7 @@ export class Bench {
   open(drawing: Drawing) {
     this.drawing = drawing;
     this.undo = [];
+    this.unsaved = false;
     this.byHand = false;
     this.zoom = 1;
     this.painter = new Painter();
@@ -117,7 +120,14 @@ export class Bench {
 
   private groups(): [string, [string, string][]][] {
     const all = faults(this.drawing.circuit);
-    const pick = (test: (f: Suspect) => boolean) => all.filter(test).map((f) => [`${f.id}|${f.fault}`, capital(nameOf(this.drawing.circuit, f))] as [string, string]);
+    const pick = (test: (f: Suspect) => boolean) => {
+      const list = all.filter(test).map((f) => [`${f.id}|${f.fault}`, capital(nameOf(this.drawing.circuit, f))] as [string, string]);
+      // Three poles share one name, so they are numbered.
+      return list.map(([value, name], i): [string, string] => {
+        const twins = list.filter(([, other]) => other === name).length;
+        return [value, twins > 1 ? `${name}, ${list.slice(0, i + 1).filter(([, other]) => other === name).length} of ${twins}` : name];
+      });
+    };
     return [
       ["Parts", pick((f) => Boolean(f.part) && f.fault === "open")],
       ["Stuck closed", pick((f) => f.fault === "stuck")],
@@ -526,6 +536,7 @@ export class Bench {
     const next = clone(this.drawing.circuit);
     this.undo = [...this.undo.slice(-40), this.drawing.circuit];
     change(next);
+    this.unsaved = true;
     if (follow && !this.byHand) Object.assign(next, trace(this.drawing.gray, next.parts));
     this.replace(next);
   }
@@ -542,12 +553,15 @@ export class Bench {
   }
   private fixPanel() {
     const { circuit } = this.drawing;
+    const empty = !circuit.parts.length;
+    if (empty && this.tool === "pick") this.tool = "box";
     this.look = { ...this.look, reading: true, blind: true, path: [] };
     this.board.style.touchAction = this.tool === "box" ? "none" : "";
     const parts: HTMLElement[] = [];
     const list = doubts(circuit);
-    parts.push(make("h3", list.length ? `${list.length} ${list.length === 1 ? "thing needs" : "things need"} a look.` : "Nothing looks wrong."));
-    if (list.length) {
+    if (empty) parts.push(make("h3", "Mark the first symbol."), make("p", "Do this for each symbol, one by one. The supplies count too, such as L and N."));
+    else parts.push(make("h3", list.length ? `${list.length} ${list.length === 1 ? "thing needs" : "things need"} a look.` : "Nothing looks wrong."));
+    if (list.length && !empty) {
       const items = make("ul", "", { class: "doubts" });
       items.append(
         ...list.slice(0, 12).map(({ text, part }) => {
@@ -557,7 +571,7 @@ export class Bench {
         }),
       );
       parts.push(items);
-    } else parts.push(make("p", "Compare it with the drawing yourself before you trust it. Press a part or a wire to change it."));
+    } else if (!empty) parts.push(make("p", "Compare it with the drawing yourself before you trust it. Press a part or a wire to change it."));
     const tool = (name: "box" | "join", text: string) => button(text, () => this.use(name), { class: "flat", "aria-pressed": String(this.tool === name) });
     const back = button(
       "Undo",

@@ -240,7 +240,8 @@ test("your own drawing: a PDF page, parts marked by hand, saved and opened again
   await expect(page.locator(".preview")).toBeVisible();
   await press(page, "Mark the parts myself").click();
   await expect(page.locator("#drawing-note")).toHaveText("Your drawing");
-  await press(page, "Add a part").click();
+  await expect(page.locator("#panel-fix h3")).toHaveText("Mark the first symbol.");
+  await expect(press(page, "Add a part")).toHaveAttribute("aria-pressed", "true");
   if (isMobile) await press(page, "Put a box in the middle").click();
   else {
     const canvas = page.locator("#live");
